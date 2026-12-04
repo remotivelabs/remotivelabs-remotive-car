@@ -1,0 +1,56 @@
+schema: remotive-topology-instance:0.17
+
+name: remotive_car_openbsw_board
+
+# The OpenBSW instance with the BCM on an NXP S32K148EVB board instead of in a container.
+# RemotiveBus bridges DriverCan and BodyCan to the host CAN interfaces drivercan and bodycan, and
+# the board sits on those two physical buses. The BCM is external: the board is the BCM.
+# See README.md and HARDWARE.md.
+
+platform:
+  includes:
+    - ../../platform/remotive-car.platform.yaml
+
+# host_device is the name of a CAN interface on the host. You are responsible for making the host's
+# interfaces match it before you start the topology: rename your CAN adapter's channels (can0, can1)
+# to drivercan and bodycan, see "Name the host interfaces" in ../../models/bcm/openbsw/HARDWARE.md,
+# or change host_device below to the names your interfaces have.
+channels:
+  DriverCan:
+    type: can
+    driver:
+      type: remotivebus
+      config:
+        type: can
+        device: drivercan
+        host_device: drivercan
+  BodyCan:
+    type: can
+    driver:
+      type: remotivebus
+      config:
+        type: can
+        device: bodycan
+        host_device: bodycan
+
+includes:
+  - ../ecus/BCM/external.instance.yaml
+  - ../ecus/GWM/python.instance.yaml
+  - ../ecus/IHU/python.instance.yaml
+  - ../ecus/BMS/mock.instance.yaml
+  - ../ecus/RL/python.instance.yaml
+  - ../ecus/RLCM/python.instance.yaml
+  - ../ecus/SCCM/mock.instance.yaml
+  - ../ecus/PAM/mock.instance.yaml
+  - ../ecus/TCU/mock.instance.yaml
+  - ../ecus/ABS/mock.instance.yaml
+  - ../ecus/PCM/mock.instance.yaml
+  - ../ecus/DIM/broker.instance.yaml
+  - ../ecus/FLCM/broker.instance.yaml
+  - ../ecus/HVAC/broker.instance.yaml
+  - ../../common/jupyter/jupyter.instance.yaml
+  - ../../common/3d_car/3d_car.instance.yaml
+  # The OpenBSW tester as it is: a TESTER ECU on DriverCan, whose drivercan interface is bridged
+  # to the host's drivercan like the rest of DriverCan, so the UDS ECU Reset reaches the board and
+  # resets its MCU.
+  - ../../tests/tester_openbsw.instance.yaml

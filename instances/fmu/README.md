@@ -56,7 +56,7 @@ three things:
 | `accelerator_pedal_angle` | `Int32` | output | `AcceleratorPedalInfo.AcceleratorPedalPosition` |
 | `gear_info` | `Int32` | output | `GearInfo.GearLeverPosition` |
 | `steering_wheel_info` | `Float64` | output | `SteeringWheelInfo.SteeringWheelPosition` |
-| `cycle_time` | `Float64` | parameter | - (blink cycle duration, default `0.7` s) |
+| `cycle_time` | `Float64` | parameter | - (blink cycle duration, default `1.0` s) |
 
 ## Host setup
 - `RemotiveTopology` <https://developer.remotivelabs.com/docs/remotive-topology/install>

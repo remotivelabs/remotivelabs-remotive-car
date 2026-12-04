@@ -46,20 +46,22 @@ These instances serve as the input sources from which the final system setup is 
 
 A main instance is little more than a list of includes: the platform, one file per ECU from [instances/ecus](instances/ecus/README.md) and the shared fragments from [common](common) and [tests](tests). Every ECU has its own folder there with one file per way of running it, `mock`, `python`, `fmu`, `playback` and so on, so what an ECU is in an instance is a single line, and two instances that differ by one ECU differ by one line. [instances/ecus/README.md](instances/ecus/README.md) has the table of what each instance uses.
 
-The example contains four main instances
+The example contains six main instances
 > :link: [RemotiveCar Hello World instance](instances/hello_world/README.md)<br>
 > :link: [RemotiveCar FMU instance](instances/fmu/README.md)<br>
+> :link: [RemotiveCar OpenBSW instance](instances/openbsw/README.md)<br>
+> :link: [RemotiveCar OpenBSW instance with the BCM on hardware](instances/openbsw_board/README.md)<br>
 > :link: [Instance with android emulator](instances/android/README.md)<br>
 > :link: [Instance with an instrument cluster](instances/agl_cluster/README.md)<br>
 
-The hello world instance is the most suitable starting point, the FMU instance is the same topology with the `BCM` implemented as an FMU instead of a python model, the instance with android emulator shows how to integrate a topology with the android emulator, and the cluster instance runs a real instrument cluster (derived from the AGL cluster demo) as the `DIM` ECU on CAN.
+The hello world instance is the most suitable starting point, the FMU and OpenBSW instances are the same topology with the `BCM` implemented as an FMU or as an Eclipse OpenBSW application instead of a python model, the OpenBSW board instance runs that application on an S32K148EVB board connected to the topology over real CAN buses, the instance with android emulator shows how to integrate a topology with the android emulator, and the cluster instance runs a real instrument cluster (derived from the AGL cluster demo) as the `DIM` ECU on CAN.
 There is also an instance that integrates with a physical steering wheel, replacing the `SCCM` mock with a behavioral model.
 Note that running the steering wheel example requires hardware.
 
 ### Models (ECU implementation)
-The [models](models) directory contains the implementations of the ECUs: a Python package per model, the BCM FMU and the instrument cluster image. How a model is run as an ECU is not in `models` but in [instances/ecus](instances/ecus/README.md): the container, its command and environment, in a file named after the implementation.
+The [models](models) directory contains the implementations of the ECUs: a Python package per model, the BCM FMU, the BCM on Eclipse OpenBSW and the instrument cluster image. How a model is run as an ECU is not in `models` but in [instances/ecus](instances/ecus/README.md): the container, its command and environment, in a file named after the implementation.
 
-An ECU can have more than one implementation. The `BCM` has both a [python behavioral model](models/bcm/python/bcm) and an [FMU](models/bcm/fmu/bcm), selected by including either [BCM/python.instance.yaml](instances/ecus/BCM/python.instance.yaml) or [BCM/fmu.instance.yaml](instances/ecus/BCM/fmu.instance.yaml). The [hello world](instances/hello_world/main.instance.yaml) and [FMU](instances/fmu/main.instance.yaml) instances differ by that line and the BMS, a model in one and a mock in the other.
+An ECU can have more than one implementation. The `BCM` has a [python behavioral model](models/bcm/python/bcm), an [FMU](models/bcm/fmu/bcm) and an [Eclipse OpenBSW application](models/bcm/openbsw/README.md), selected by including [BCM/python.instance.yaml](instances/ecus/BCM/python.instance.yaml), [BCM/fmu.instance.yaml](instances/ecus/BCM/fmu.instance.yaml) or [BCM/openbsw.instance.yaml](instances/ecus/BCM/openbsw.instance.yaml). The [hello world](instances/hello_world/main.instance.yaml) and [FMU](instances/fmu/main.instance.yaml) instances differ by that line and the BMS, a model in one and a mock in the other.
 
 #### Running unit tests
 It is important to test early, and local unit/integration tests are important tools to achieve this. As each python model is its separate package it is easy to write unit tests. For the a bit mor complicated model `BCM` there is tests located here [models/bcm/python/tests](models/bcm/python/tests).

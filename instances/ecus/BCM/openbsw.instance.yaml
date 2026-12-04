@@ -1,0 +1,19 @@
+schema: remotive-topology-instance:0.17
+
+# BCM as the Eclipse OpenBSW application in models/bcm/openbsw. Unlike the python
+# and FMU models it does not talk to a RemotiveBroker: the container replaces the
+# BCM RemotiveBroker and is attached directly to the BCM CAN buses, where OpenBSW
+# opens the SocketCAN interfaces RemotiveBus hands it. Requires RemotiveBus (vcan).
+
+platform:
+  includes:
+    - ../../../platform/remotive-car.platform.yaml
+
+ecus:
+  BCM:
+    container:
+      build:
+        dockerfile: ../../../models/bcm/openbsw/Dockerfile
+      environment:
+        - OPENBSW_CAN0_IF=drivercan
+        - OPENBSW_CAN1_IF=bodycan

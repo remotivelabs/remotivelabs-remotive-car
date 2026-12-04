@@ -7,10 +7,12 @@ NS_ :
     BA_
     VAL_
     BU_
+    CM_
 
 BU_:
     SCCM
     BCM
+    TESTER
 
 BA_DEF_ BO_ "GenMsgCycleTime" FLOAT 0 10000;
 BA_DEF_ SG_ "GenSigStartValue" FLOAT 0 0;
@@ -41,6 +43,13 @@ BO_ 105 AcceleratorPedalPositionSensor: 8 SCCM
 BO_ 106 GearShiftPaddles: 1 SCCM
   SG_ GearShiftUp   : 0|1@1+ (1,0) [0|1] "" BCM
   SG_ GearShiftDown : 1|1@1+ (1,0) [0|1] "" BCM
+
+BO_ 2016 DiagReqBCM: 8 TESTER
+
+BO_ 2024 DiagRespBCM: 8 BCM
+
+CM_ BO_ 2016 "UDS requests to the BCM, physically addressed, over ISO-TP (ISO 15765-2) with frames padded to 8 bytes. No signals: the payload is ISO-TP, decoded by a UDS client, not by this database.";
+CM_ BO_ 2024 "UDS responses from the BCM, over ISO-TP (ISO 15765-2) with frames padded to 8 bytes. No signals: the payload is ISO-TP, decoded by a UDS client, not by this database.";
 
 VAL_ 100 HazardLightButton 0 "Off" 1 "On";
 VAL_ 101 TurnSignal 0 "Off" 1 "Left" 2 "Right";

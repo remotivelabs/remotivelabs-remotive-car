@@ -1,0 +1,44 @@
+schema: remotive-topology-instance:0.17
+
+# The pytest suite for the OpenBSW BCM. The OpenBSW BCM has no control plane, so the tester resets it with a UDS ECU
+# Reset over ISO-TP on DriverCan (--bcm_reset=uds, see pytest/bcm_reset.py). That needs the tester on the bus itself,
+# so it is a TESTER ECU on DriverCan rather than a plain container: RemotiveBus gives it the SocketCAN interface
+# drivercan, and it still reaches the broker over the control network. Ping and emergency mode need the control
+# plane and are deselected, see instances/openbsw/README.md.
+#
+# depends_on lists the services every OpenBSW instance has. An instance that runs the BCM as a container adds bcm to
+# it (lists from included files are merged), see instances/openbsw/main.instance.yaml; instances/openbsw_board uses
+# this file as it is, since its BCM is the board.
+
+platform:
+  ecus:
+    TESTER:
+      channels:
+        DriverCan:
+
+ecus:
+  TESTER:
+    container:
+      profiles: [tester]
+      build:
+        target: tester
+        dockerfile: ../Dockerfile
+      volumes:
+        - .:/app
+      working_dir: /app
+      environment:
+        - REMOTIVE_BROKER_URL=http://topology-broker.com:50051
+      command: >-
+        pytest --broker_url=http://topology-broker.com:50051 --bcm_reset=uds --can_channel=drivercan -s -vv
+        --deselect pytest/test_ping.py::test_ping_topology[BCM]
+        --deselect pytest/test_simulate_driver.py::test_emergency
+      depends_on:
+        - sccm-mock
+        - bms-mock
+        - pcm-mock
+        - DIM-broker.com
+        - FLCM-broker.com
+        - RLCM-broker.com
+        - gwm
+        - ihu
+        - RL-broker.com

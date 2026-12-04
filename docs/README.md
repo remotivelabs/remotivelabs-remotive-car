@@ -25,19 +25,19 @@ This creates a requirement with a unique ID, metadata fields (status, ASIL ratin
 
 ### Defined needs
 
-The project currently has a number of needs across 9 types:
+`ubproject.toml` defines 9 need types. This sample uses 5 of them; the others are there for a fuller project:
 
 | Type                  | Prefix      | Count | Purpose                                                                |
 | --------------------- | ----------- | ----- | ---------------------------------------------------------------------- |
-| Feature               | `FEAT_`     | 13    | User-facing capabilities from our docs                                 |
-| System Requirement    | `SYSREQ_`   | 12    | What the system shall do                                               |
-| Component Requirement | `COMP_REQ_` | 21    | What each ECU/module shall do                                          |
-| Architecture Element  | `ARCH_`     | 10    | Subsystem designs                                                      |
-| ECU                   | `ECU_`      | 13    | All 13 ECUs from the platform                                          |
-| Channel               | `CH_`       | 5     | Communication channels (CAN, LIN, SOME/IP)                             |
-| Behavioral Model      | `MDL_`      | 6     | Behavioural models (Python or declarative)                             |
-| Test Case             | `TC_`       | 35    | Verification test cases (4 in `draft` pending stimulus implementation) |
-| FMEA Entry            | `FMEA_`     | 9     | Failure mode analysis                                                  |
+| Feature               | `FEAT_`     | 1     | User-facing capabilities from our docs                                 |
+| System Requirement    | `SYSREQ_`   | 2     | What the system shall do                                               |
+| Component Requirement | `COMP_REQ_` | 7     | What each ECU/module shall do                                          |
+| Architecture Element  | `ARCH_`     | 0     | Subsystem designs                                                      |
+| ECU                   | `ECU_`      | 0     | ECUs from the platform                                                 |
+| Channel               | `CH_`       | 0     | Communication channels (CAN, LIN, SOME/IP)                             |
+| Behavioral Model      | `MDL_`      | 0     | Behavioural models (Python or declarative)                             |
+| Test Case             | `TC_`       | 11    | Verification test cases (1 in `draft` pending stimulus implementation) |
+| FMEA Entry            | `FMEA_`     | 6     | Failure mode analysis                                                  |
 
 ### Traceability chain
 

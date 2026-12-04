@@ -61,7 +61,9 @@ class HazardLight:
             (
                 "SCCM-DriverCan",
                 [
-                    RestbusSignalConfig(name="HazardLightButton.HazardLightButton", loop=[0], initial=[1]),
+                    # A press of 10 frames (50 ms apart), so that the FMU BCM, which samples its inputs once per
+                    # 50 ms step, sees it even if a step is late.
+                    RestbusSignalConfig(name="HazardLightButton.HazardLightButton", loop=[0], initial=[1] * 10),
                 ],
             )
         )

@@ -1,0 +1,13 @@
+schema: remotive-topology-instance:0.17
+
+# BCM outside the topology, on the real CAN buses that the instance bridges
+# DriverCan and BodyCan to, e.g. the OpenBSW BCM on an S32K148EVB board (see
+# instances/openbsw_board). The topology runs nothing for it.
+
+platform:
+  includes:
+    - ../../../platform/remotive-car.platform.yaml
+
+ecus:
+  BCM:
+    external: {}

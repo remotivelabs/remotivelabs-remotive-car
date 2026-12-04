@@ -34,7 +34,9 @@ Use [RemotiveStudio](https://developer.remotivelabs.com/docs/remotive-studio) to
 
 Browse to [http://localhost:8888/lab?token=remotivelabs](http://localhost:8888/lab?token=remotivelabs) to interact with the instance through a Jupyter notebook.
 
-The `BCM` of this example is also available as an FMU, see the [FMU instance](./instances/fmu/README.md).
+The `BCM` of this example is also available as an FMU, see the [FMU instance](./instances/fmu/README.md), and as an
+[Eclipse OpenBSW](https://github.com/eclipse-openbsw/openbsw) application, see the [OpenBSW instance](./instances/openbsw/README.md),
+which also runs on an NXP S32K148EVB board, see the [OpenBSW board instance](./instances/openbsw_board/README.md).
 
 ## Documentation
 Detailed documentation is available here:

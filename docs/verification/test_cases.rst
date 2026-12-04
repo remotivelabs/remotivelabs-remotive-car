@@ -149,38 +149,34 @@ State Machine Tests
 
 .. tc:: Turn Signal Hazard Priority — CAN Output Verification
    :id: TC_TURN_SM_OUTPUTS
-   :status: draft
+   :status: reviewed
    :asil: B
    :verification_method: test
-   :source_doc: tests/pytest/test_simulate_driver.py
+   :source_doc: tests/pytest/test_turn_lights.py
    :verifies: COMP_REQ_BCM_TURN_SM
 
-   **Preconditions:** Full topology running with BCM model active;
-   ``LeftTurnLightRequest`` and ``RightTurnLightRequest`` on BodyCan
-   both inactive.
+   **Preconditions:** Full topology running with BCM model active,
+   reset with the turn stalk in neutral and the hazard lights off.
 
    **Steps:**
 
-   1. Publish ``TurnSignalLeft`` = 1 on DriverCan.
-   2. Within one signal-processing cycle, sample
-      ``LeftTurnLightRequest`` and ``RightTurnLightRequest`` on
-      BodyCan.
-   3. While ``TurnSignalLeft`` is asserted, publish
-      ``HazardLightButton`` = 1 on DriverCan.
-   4. Within one signal-processing cycle, sample both outputs again.
-   5. Publish ``HazardLightButton`` = 0.
-   6. Within one signal-processing cycle, sample both outputs.
+   1. Press ``HazardLightButton`` on DriverCan.
+   2. Observe ``TurnLightControl`` on BodyCan for a blink cycle.
+   3. Move ``TurnStalk.TurnSignal`` to left (1).
+   4. Observe ``TurnLightControl`` for a blink cycle.
+   5. Press ``HazardLightButton`` again, with the stalk still left.
+   6. Observe ``TurnLightControl`` for a blink cycle.
 
-   **Expected:** After step 2 only ``LeftTurnLightRequest`` is active.
-   After step 4 both indicator outputs are active. After step 6 only
-   ``LeftTurnLightRequest`` is active. State-name verification is
+   **Expected:** After steps 2 and 4 ``LeftTurnLightRequest`` and
+   ``RightTurnLightRequest`` blink together: the directional input
+   does not change the hazard output. After step 6 only
+   ``LeftTurnLightRequest`` blinks. State-name verification is
    covered by ``TC_TURN_SM``; this TC covers the state-to-CAN-output
-   emission mapping.
-
-   **Note:** Status is ``draft`` because the integration scenario
-   for hazard-priority CAN-output observation is not yet present in
-   ``test_simulate_driver.py``. The ``source_doc`` path is the
-   intended home.
+   emission mapping. The steps are split across
+   ``test_turn_stalk_during_hazard_keeps_both_lights_blinking``
+   (steps 1-4) and
+   ``test_releasing_hazard_continues_with_the_turn_stalk`` (steps
+   1 and 3-6).
 
 Integration Tests
 -----------------

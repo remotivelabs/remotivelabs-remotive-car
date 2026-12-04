@@ -1,7 +1,7 @@
 """
 Turn light tests that only rely on the BCM interface, i.e. the CAN signals it consumes and produces.
 
-They pass for every BCM implementation in this example, both the python behavioral model and the FMU.
+They pass for every BCM implementation in this example: the python behavioral model, the FMU and OpenBSW.
 """
 
 from __future__ import annotations
@@ -10,9 +10,8 @@ import asyncio
 from typing import AsyncIterator
 
 import pytest_asyncio
+from bcm_reset import reset_bcm
 from remotivelabs.broker import BrokerClient, RestbusSignalConfig
-from remotivelabs.topology.behavioral_model import RebootRequest
-from remotivelabs.topology.control import ControlClient
 from remotivelabs.topology.testing.frames import capture_frames
 
 import pytest
@@ -67,12 +66,12 @@ async def turn_stalk(broker_client: BrokerClient, position: int) -> None:
 @pytest_asyncio.fixture()
 async def broker_client(request: pytest.FixtureRequest) -> AsyncIterator[BrokerClient]:
     url = request.config.getoption("broker_url")
-    async with BrokerClient(url=url) as broker_client, ControlClient(broker_client) as cc:
+    async with BrokerClient(url=url) as broker_client:
         # Both the turn stalk and the hazard button are stateful in the BCM, so start every test from a
-        # known state: release the inputs, let the BCM see that, then reboot it.
+        # known state: release the inputs, let the BCM see that, then reset it.
         await release_inputs(broker_client)
         await asyncio.sleep(0.2)
-        await cc.send(target_ecu="BCM", request=RebootRequest(), timeout=1, retries=10)
+        await reset_bcm(broker_client, request.config.getoption("bcm_reset"), request.config.getoption("can_channel"))
         yield broker_client
         await release_inputs(broker_client)
 
@@ -121,3 +120,30 @@ async def test_second_hazard_button_press_turns_lights_off(broker_client: Broker
     await press_hazard_button(broker_client)
     async with capture_frames((broker_client, FLCM), [TURN_LIGHT_FRAME]) as cap:
         await cap.wait_for_frame(TURN_LIGHT_FRAME, OFF, timeout=BLINK_TIMEOUT)
+
+
+# @req COMP_REQ_BCM_TURN_SM: Turn Signal Hazard Priority
+@pytest.mark.asyncio
+async def test_turn_stalk_during_hazard_keeps_both_lights_blinking(broker_client: BrokerClient):
+    await press_hazard_button(broker_client)
+    async with capture_frames((broker_client, FLCM), [TURN_LIGHT_FRAME]) as cap:
+        await cap.wait_for_frames(BLINK_BOTH, BLINK_TIMEOUT)
+
+    # The hazard lights have priority over the turn stalk: moving it changes nothing.
+    await turn_stalk(broker_client, 1)
+    async with capture_frames((broker_client, FLCM), [TURN_LIGHT_FRAME]) as cap:
+        await cap.wait_for_frames(BLINK_BOTH, BLINK_TIMEOUT)
+
+
+# @req COMP_REQ_BCM_TURN_SM: Turn Signal Hazard Priority
+@pytest.mark.asyncio
+async def test_releasing_hazard_continues_with_the_turn_stalk(broker_client: BrokerClient):
+    await press_hazard_button(broker_client)
+    await turn_stalk(broker_client, 1)
+    async with capture_frames((broker_client, FLCM), [TURN_LIGHT_FRAME]) as cap:
+        await cap.wait_for_frames(BLINK_BOTH, BLINK_TIMEOUT)
+
+    # Hazard off while the stalk is still left: the left light keeps blinking on its own.
+    await press_hazard_button(broker_client)
+    async with capture_frames((broker_client, FLCM), [TURN_LIGHT_FRAME]) as cap:
+        await cap.wait_for_frames(BLINK_LEFT, BLINK_TIMEOUT)

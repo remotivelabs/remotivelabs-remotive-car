@@ -1,0 +1,40 @@
+schema: remotive-topology-instance:0.17
+
+name: remotive_car_openbsw
+
+# The hello world car with the BCM as an Eclipse OpenBSW application instead of
+# the Python model, and the BMS as a mock. Requires RemotiveBus. The tester
+# resets the BCM with a UDS ECU Reset and deselects the two tests that need the
+# control plane, see README.md.
+
+platform:
+  includes:
+    - ../../platform/remotive-car.platform.yaml
+
+includes:
+  - ../ecus/BCM/openbsw.instance.yaml
+  - ../ecus/GWM/python.instance.yaml
+  - ../ecus/IHU/python.instance.yaml
+  - ../ecus/BMS/mock.instance.yaml
+  - ../ecus/RL/python.instance.yaml
+  - ../ecus/RLCM/python.instance.yaml
+  - ../ecus/SCCM/mock.instance.yaml
+  - ../ecus/PAM/mock.instance.yaml
+  - ../ecus/TCU/mock.instance.yaml
+  - ../ecus/ABS/mock.instance.yaml
+  - ../ecus/PCM/mock.instance.yaml
+  - ../ecus/DIM/broker.instance.yaml
+  - ../ecus/FLCM/broker.instance.yaml
+  - ../ecus/HVAC/broker.instance.yaml
+  - ../../common/jupyter/jupyter.instance.yaml
+  - ../../common/3d_car/3d_car.instance.yaml
+  - ../../tests/tester_openbsw.instance.yaml
+
+# The shared tester waits for the services every OpenBSW instance has; here the BCM is a
+# container too, so it also waits for that. Lists from included files are merged, so this
+# adds bcm to the tester's depends_on.
+ecus:
+  TESTER:
+    container:
+      depends_on:
+        - bcm
