@@ -134,7 +134,10 @@ the dashboard:
 remotive studio
 ```
 
-[Open `cluster.dashboard.json` in Studio](http://localhost:57123/files?path=%2Fremotive_car%2Finstances%2Fagl_cluster%2Fcluster.dashboard.json&viewMode=dashboard)
+[Open `cluster.dashboard.json` in Studio](http://localhost:57123/files?path=%2Finstances%2Fagl_cluster%2Fcluster.dashboard.json&viewMode=dashboard)
+
+
+
 (the path in the link is relative to the directory Studio was started from).
 
 It shows the cluster page next to a restbus panel that sets what the cluster receives, with charts of what the
