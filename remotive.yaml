@@ -3,4 +3,4 @@ schema: https://files.remotivelabs.com/schemas/workspace-0.4.schema.json
 name: remotive_car
 tools:
   cli:
-    version: "0.50.0"
+    version: "0.60.0"
