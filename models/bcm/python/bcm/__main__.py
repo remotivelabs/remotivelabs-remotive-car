@@ -4,7 +4,8 @@ from enum import Enum
 from typing import cast
 
 import structlog
-from remotivelabs.broker import BrokerClient, Frame
+from minibroker import LocalChannelClient
+from remotivelabs.broker import Frame
 from remotivelabs.topology.behavioral_model import BehavioralModel, RebootRequest
 from remotivelabs.topology.cli import run
 from remotivelabs.topology.cli.behavioral_model import BehavioralModelArgs
@@ -91,19 +92,20 @@ class BCM:
     gear_position_signal: str = "GearInfo.GearLeverPosition"
 
     def __init__(self, avp: BehavioralModelArgs) -> None:
-        self._broker_client = BrokerClient(url=avp.url, auth=avp.auth)
+        # Serves this ECU's channels from the Rust broker core inside this process: no gRPC, no separate broker
+        self._channel_client = LocalChannelClient()
         self.body_can = CanNamespace(
             BCM.target_namespace,
-            self._broker_client,
+            self._channel_client,
             restbus_configs=[RestbusConfig([filters.SenderFilter(ecu_name=BCM.ecu_name)], delay_multiplier=avp.delay_multiplier)],
         )
 
-        self.driver_can = CanNamespace(BCM.src_namespace, self._broker_client)
+        self.driver_can = CanNamespace(BCM.src_namespace, self._channel_client)
 
         self.bm = BehavioralModel(
             BCM.ecu_name,
             namespaces=[self.body_can, self.driver_can],
-            broker_client=self._broker_client,
+            broker_client=self._channel_client,
             input_filters=[E2eSignalsFilter(exclude=True)],
             input_handlers=[
                 self.driver_can.create_input_handler([filters.FrameFilter(BCM.turn_stalk_frame)], self.on_turn_stalk),
@@ -128,14 +130,14 @@ class BCM:
         self._hazard_button_state = 0
 
     async def __aenter__(self):
-        await self._broker_client.connect()
+        await self._channel_client.connect()
         await self.bm.start()
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         self.turn_signals_machine.close()
         await self.bm.stop()
-        await self._broker_client.disconnect()
+        await self._channel_client.disconnect()
 
     def __await__(self):
         return self.bm.run_forever().__await__()

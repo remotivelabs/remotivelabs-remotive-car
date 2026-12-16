@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import structlog
-from remotivelabs.broker import BrokerClient
+from minibroker import LocalChannelClient
 from remotivelabs.topology.behavioral_model import BehavioralModel
 from remotivelabs.topology.cli import run
 from remotivelabs.topology.cli.behavioral_model import BehavioralModelArgs
@@ -25,7 +25,7 @@ class IHU:
     someip_ns: str = "IHU-SOMEIP"
     ecu_name: str = "IHU"
 
-    def __init__(self, avp: BehavioralModelArgs) -> None:
+    def __init__(self) -> None:
         # capture the running loop (must be created inside a running asyncio loop)
         self._loop = asyncio.get_running_loop()
         self.br_emulator = None
@@ -43,13 +43,14 @@ class IHU:
                 cuttlefish_gnss_url=cuttlefish_gnss_url, cuttlefish_vhal_url=cuttlefish_vhal_url, vhal_callback=self._vhal_callback
             )
 
-        self._broker_client = BrokerClient(url=avp.url, auth=avp.auth)
-        self._some_ip_eth = SomeIPNamespace(IHU.someip_ns, client_id=3, broker_client=self._broker_client)
+        # Serves this ECU's channels from the Rust broker core inside this process: no gRPC, no separate broker
+        self._channel_client = LocalChannelClient()
+        self._some_ip_eth = SomeIPNamespace(IHU.someip_ns, client_id=3, broker_client=self._channel_client)
 
         self.bm = BehavioralModel(
             IHU.ecu_name,
             namespaces=[self._some_ip_eth],
-            broker_client=self._broker_client,
+            broker_client=self._channel_client,
             input_handlers=[
                 self._some_ip_eth.create_input_handler(
                     [filters.SomeIPEventFilter(service_instance_name="TurnlightIndicator", event_name="TurnlightControlEvent")],
@@ -71,13 +72,13 @@ class IHU:
         )
 
     async def __aenter__(self):
-        await self._broker_client.connect()
+        await self._channel_client.connect()
         await self.bm.start()
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.bm.stop()
-        await self._broker_client.disconnect()
+        await self._channel_client.disconnect()
 
     def __await__(self):
         return self.bm.run_forever().__await__()
@@ -141,7 +142,7 @@ class IHU:
 async def main(avp: BehavioralModelArgs):
     logger.info("Starting IHU ECU", args=avp)
 
-    async with IHU(avp) as ihu:
+    async with IHU() as ihu:
         await ihu
 
 

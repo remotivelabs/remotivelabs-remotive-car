@@ -3,7 +3,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import structlog
-from remotivelabs.broker import BrokerClient, RestbusSignalConfig
+from minibroker import LocalChannelClient
+from remotivelabs.broker import RestbusSignalConfig
 from remotivelabs.topology.cli import run
 from remotivelabs.topology.cli.behavioral_model import BehavioralModelArgs
 from remotivelabs.topology.fmu.behavioral_model import FMUBehavioralModel
@@ -67,13 +68,14 @@ FLOAT_OUTPUT_MAPPING = {
 async def main(avp: BehavioralModelArgs) -> None:
     logger.info("Starting BCM ECU", args=avp)
 
-    async with BrokerClient(url=avp.url, auth=avp.auth) as broker_client:
+    # Serves this ECU's channels from the Rust broker core inside this process: no gRPC, no separate broker
+    async with LocalChannelClient() as channel_client:
         body_can = CanNamespace(
             TARGET_NAMESPACE,
-            broker_client,
+            channel_client,
             restbus_configs=[RestbusConfig([filters.SenderFilter(ecu_name=ECU_NAME)], delay_multiplier=avp.delay_multiplier)],
         )
-        driver_can = CanNamespace(SRC_NAMESPACE, broker_client)
+        driver_can = CanNamespace(SRC_NAMESPACE, channel_client)
 
         async def on_output(output: FMUVars) -> None:
             """Publish the outputs of every FMU step on the BodyCan restbus."""
@@ -87,7 +89,7 @@ async def main(avp: BehavioralModelArgs) -> None:
         async with FMUBehavioralModel(
             ECU_NAME,
             namespaces=[driver_can, body_can],
-            broker_client=broker_client,
+            broker_client=channel_client,
             fmu=fmu,
             input_mapping=INPUT_MAPPING,
         ) as bm:

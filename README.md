@@ -19,6 +19,27 @@ To run this example, you'll need:
 
 Run all commands below from the root of this repository.
 
+## On this branch: each Python model is its own broker
+
+The behavioral models (`BCM`, also as an FMU, `BMS`, `GWM`, `IHU`, `RL` and `RLCM`) use `LocalChannelClient` from
+[minibroker](https://github.com/remotivelabs/minibroker) where they used `BrokerClient`. It has the same methods, but
+runs the Rust broker core inside the Python process: a model opens its CAN, LIN and SOME/IP channels itself, with no
+gRPC and no broker container for its ECU. The mocks, the steering wheel and the Android playback are unchanged.
+
+The `minibroker` package is not published. Its `prepare-build.py` puts the package in the models' containers, so the
+topology has to be prepared before it is started, and built without the CAN over UDP settings:
+
+```bash
+# in minibroker
+cargo build --workspace
+
+# in this repository
+remotive topology build -f instances/hello_world/main.instance.yaml build
+<minibroker>/scripts/prepare-build.py build/remotive_car_hello_world --rust-mocks --shared-broker
+docker compose -f build/remotive_car_hello_world/docker-compose.yml up -d --build
+docker compose -f build/remotive_car_hello_world/docker-compose.yml --profile tester up --build tester
+```
+
 ## Getting started
 Generate the instance
 ```bash

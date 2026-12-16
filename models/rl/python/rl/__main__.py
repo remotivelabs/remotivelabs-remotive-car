@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 
 import structlog
-from remotivelabs.broker import BrokerClient, Frame, Header, WriteSignal
+from minibroker import LocalChannelClient
+from remotivelabs.broker import Frame, Header, WriteSignal
 from remotivelabs.topology.behavioral_model import BehavioralModel
 from remotivelabs.topology.cli import run
 from remotivelabs.topology.cli.behavioral_model import BehavioralModelArgs
@@ -25,12 +26,12 @@ class RL(BehavioralModel):
     DEVS1LIN01Fr1: str = "DEVS1LIN01Fr1"
     RL_counter_times_2: str = "DEVS1LIN01Fr1.counter_times_2"
 
-    def __init__(self, broker_client: BrokerClient) -> None:
-        self.lin_bus = LinNamespace(RL.lin_ns, broker_client=broker_client, cache_config=self.ecu_name)
+    def __init__(self, channel_client: LocalChannelClient) -> None:
+        self.lin_bus = LinNamespace(RL.lin_ns, broker_client=channel_client, cache_config=self.ecu_name)
         super().__init__(
             RL.ecu_name,
             namespaces=[self.lin_bus],
-            broker_client=broker_client,
+            broker_client=channel_client,
             input_handlers=[self.lin_bus.create_input_handler([filters.FrameFilter(RL.DEVMLIN01Fr01)], self.on_devmlin01fr01_frame)],
         )
 
@@ -61,7 +62,8 @@ class RL(BehavioralModel):
 
 async def main(avp: BehavioralModelArgs):
     logger.info("Starting RL ECU", args=avp)
-    async with BrokerClient(avp.url, auth=avp.auth) as broker, RL(broker) as rl:
+    # Serves this ECU's channels from the Rust broker core inside this process: no gRPC, no separate broker
+    async with LocalChannelClient() as channel_client, RL(channel_client) as rl:
         await rl.start_lin()
         await rl.run_forever()
 

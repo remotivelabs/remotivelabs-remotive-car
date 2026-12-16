@@ -7,7 +7,8 @@ import time
 from typing import cast
 
 import structlog
-from remotivelabs.broker import BrokerClient, Frame
+from minibroker import LocalChannelClient
+from remotivelabs.broker import Frame
 from remotivelabs.topology.behavioral_model import BehavioralModel, RebootRequest
 from remotivelabs.topology.cli import run
 from remotivelabs.topology.cli.behavioral_model import BehavioralModelArgs
@@ -80,17 +81,18 @@ class BMS:
     input_timeout_env: str = "SNA_ON_MISSING_INPUT_TIMEOUT"
 
     def __init__(self, avp: BehavioralModelArgs) -> None:
-        self._broker_client = BrokerClient(url=avp.url, auth=avp.auth)
+        # Serves this ECU's channels from the Rust broker core inside this process: no gRPC, no separate broker
+        self._channel_client = LocalChannelClient()
         self.chassis_can = CanNamespace(
             BMS.chassis_ns,
-            self._broker_client,
+            self._channel_client,
             restbus_configs=[RestbusConfig([filters.SenderFilter(ecu_name=BMS.ecu_name)], delay_multiplier=avp.delay_multiplier)],
             decode_named_values=True,  # Error/SNA arrive as their names, not as raw codes
         )
         self.bm = BehavioralModel(
             BMS.ecu_name,
             namespaces=[self.chassis_can],
-            broker_client=self._broker_client,
+            broker_client=self._channel_client,
             input_handlers=[
                 self.chassis_can.create_input_handler([filters.FrameFilter(BMS.motor_info_frame)], self.on_motor_info),
             ],
@@ -138,7 +140,7 @@ class BMS:
         return soc, False
 
     async def __aenter__(self):
-        await self._broker_client.connect()
+        await self._channel_client.connect()
         await self.bm.start()
         self._tick_task = asyncio.create_task(self._tick_forever())
         return self
@@ -147,7 +149,7 @@ class BMS:
         if self._tick_task is not None:
             self._tick_task.cancel()
         await self.bm.stop()
-        await self._broker_client.disconnect()
+        await self._channel_client.disconnect()
 
     def __await__(self):
         return self.bm.run_forever().__await__()
